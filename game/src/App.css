@@ -142,3 +142,36 @@ button:hover {
   font-size: 0.8rem;
   color: #6e7681 !important;
 }
+
+/* ── Character selection ── */
+
+.character-select {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.character-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #8b949e;
+}
+
+.character-option:hover canvas {
+  border-color: #8b949e !important;
+}
+
+button:disabled {
+  background: #21262d;
+  color: #484f58;
+  cursor: not-allowed;
+}
+
+button:disabled:hover {
+  background: #21262d;
+}

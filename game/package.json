@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "NODE_OPTIONS='--localstorage-file=/tmp/vitest-localstorage.json' vitest run",
+    "test:watch": "NODE_OPTIONS='--localstorage-file=/tmp/vitest-localstorage.json' vitest"
   },
   "dependencies": {
     "react": "^18.3.1",

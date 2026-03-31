@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { addItem, findItem, getTotal } from '../engine'
+import { addItem, findItem, getTotal, tickPowerUp, tickElapsed, initialGameState } from '../engine'
+import { drawCharacter } from '../App'
 
 const W = 640
 const H = 220
@@ -11,7 +12,7 @@ const GRAVITY = 0.55
 const JUMP_FORCE = -11
 const SCROLL_SPEED = 3
 
-function Game({ onGameOver }) {
+function Game({ onGameOver, character }) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -27,12 +28,12 @@ function Game({ onGameOver }) {
       platforms: [{ x: 0, w: 380 }],
       nextPlatformEnd: 380,
       collectibles: [],
-      inventory: [],
       raf: null,
       dead: false,
       paused: false,
       elapsed: 0,
       lastTime: null,
+      ...initialGameState(),
     }
 
     for (let i = 0; i < 6; i++) spawnPlatform()
@@ -45,12 +46,13 @@ function Game({ onGameOver }) {
       s.nextPlatformEnd = x + w
 
       if (Math.random() > 0.3) {
-        const isStar = Math.random() > 0.72
+        const roll = Math.random()
+        const type = roll < 0.15 ? 'mushroom' : roll < 0.762 ? 'coin' : 'star'
         s.collectibles.push({
           x: x + w * (0.25 + Math.random() * 0.5),
           y: GROUND - 44 - Math.random() * 20,
-          type: isStar ? 'star' : 'coin',
-          r: isStar ? 10 : 8,
+          type,
+          r: type === 'mushroom' ? 12 : type === 'star' ? 10 : 8,
           collected: false,
         })
       }
@@ -67,7 +69,6 @@ function Game({ onGameOver }) {
       if (e.code === 'KeyP') {
         e.preventDefault()
         if (s.paused) {
-          s.elapsed = 0
           s.lastTime = null
           s.paused = false
         } else {
@@ -79,7 +80,15 @@ function Game({ onGameOver }) {
     window.addEventListener('keydown', onKey)
 
 
-    function update() {
+    function update(dt = 0) {
+      // tick power-up timer
+      if (s.powerUpActive) {
+        s.powerUpRemaining = tickPowerUp(s.powerUpRemaining, dt)
+        if (s.powerUpRemaining === 0 && dt > 0) {
+          s.powerUpActive = false
+        }
+      }
+
       s.scrollX += SCROLL_SPEED
 
       while (s.nextPlatformEnd - s.scrollX < W + 300) spawnPlatform()
@@ -117,7 +126,7 @@ function Game({ onGameOver }) {
 
       for (const c of s.collectibles) {
         if (c.collected) continue
-        const hitX = s.scrollX - c.x
+        const hitX = c.x - s.scrollX
         if (
           PLAYER_X < hitX + c.r &&
           PLAYER_X + PLAYER_W > hitX - c.r &&
@@ -125,7 +134,18 @@ function Game({ onGameOver }) {
           pb > c.y - c.r
         ) {
           c.collected = true
-          s.inventory = addItem(s.inventory, c.type, c.type === 'star' ? 5 : 1, 1)
+          if (c.type === 'mushroom') {
+            s.powerUpActive = true
+            s.powerUpRemaining += 10
+            s.inventory = addItem(s.inventory, 'mushroom', 0, 1)
+          } else {
+            const powered = s.powerUpActive
+            const baseName = c.type
+            const itemName = powered ? `${baseName}-2x` : baseName
+            const baseValue = c.type === 'star' ? 5 : 1
+            const itemValue = powered ? baseValue * 2 : baseValue
+            s.inventory = addItem(s.inventory, itemName, itemValue, 1)
+          }
         }
       }
     }
@@ -164,6 +184,22 @@ function Game({ onGameOver }) {
       ctx.fillText('$', cx, cy + 0.5)
     }
 
+    function drawMushroom(cx, cy, r) {
+      // stalk
+      ctx.fillStyle = '#f5deb3'
+      ctx.fillRect(cx - r * 0.35, cy, r * 0.7, r * 0.7)
+      // cap
+      ctx.fillStyle = '#e63946'
+      ctx.beginPath()
+      ctx.arc(cx, cy, r, Math.PI, 0)
+      ctx.fill()
+      // white spots
+      ctx.fillStyle = 'white'
+      ctx.beginPath(); ctx.arc(cx - r * 0.35, cy - r * 0.3, r * 0.18, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(cx + r * 0.35, cy - r * 0.3, r * 0.18, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(cx, cy - r * 0.6, r * 0.18, 0, Math.PI * 2); ctx.fill()
+    }
+
     // ── draw ─────────────────────────────────────────────────────────────────
 
     function draw() {
@@ -190,29 +226,30 @@ function Game({ onGameOver }) {
         if (c.collected) continue
         const cx = c.x - s.scrollX
         if (c.type === 'coin') drawCoin(cx, c.y, c.r)
-        else drawStar(cx, c.y, c.r)
+        else if (c.type === 'star') drawStar(cx, c.y, c.r)
+        else drawMushroom(cx, c.y, c.r)
       }
 
-      ctx.fillStyle = s.onGround ? '#e63946' : '#ff6b81'
-      ctx.fillRect(PLAYER_X, s.playerY, PLAYER_W, PLAYER_H)
-      ctx.fillStyle = 'white'
-      ctx.fillRect(PLAYER_X + 5, s.playerY + 6, 6, 6)
-      ctx.fillRect(PLAYER_X + 15, s.playerY + 6, 6, 6)
-      ctx.fillStyle = '#111'
-      ctx.fillRect(PLAYER_X + 7, s.playerY + 8, 3, 3)
-      ctx.fillRect(PLAYER_X + 17, s.playerY + 8, 3, 3)
+      ctx.save()
+      ctx.translate(PLAYER_X - PLAYER_W / 2, s.playerY - PLAYER_H / 2)
+      drawCharacter(ctx, character, PLAYER_W * 2)
+      ctx.restore()
 
       const coins = findItem(s.inventory, 'coin')
+      const coins2x = findItem(s.inventory, 'coin-2x')
       const stars = findItem(s.inventory, 'star')
+      const stars2x = findItem(s.inventory, 'star-2x')
+      const totalCoins = (coins ? coins.quantity : 0) + (coins2x ? coins2x.quantity : 0)
+      const totalStars = (stars ? stars.quantity : 0) + (stars2x ? stars2x.quantity : 0)
       ctx.textBaseline = 'top'
       ctx.font = 'bold 13px monospace'
 
       ctx.fillStyle = '#ffd700'
       ctx.textAlign = 'left'
-      ctx.fillText(`Coins: ${coins ? coins.quantity : 0}`, 10, 10)
+      ctx.fillText(`Coins: ${totalCoins}`, 10, 10)
 
       ctx.fillStyle = '#ffe566'
-      ctx.fillText(`Stars: ${stars ? stars.quantity : 0}`, 10, 30)
+      ctx.fillText(`Stars: ${totalStars}`, 10, 30)
 
       ctx.fillStyle = '#16213e'
       ctx.textAlign = 'right'
@@ -221,6 +258,13 @@ function Game({ onGameOver }) {
       ctx.fillStyle = 'rgba(255,255,255,0.9)'
       ctx.textAlign = 'right'
       ctx.fillText(`Time: ${s.elapsed.toFixed(1)}s`, W - 10, 30)
+
+      if (s.powerUpActive) {
+        ctx.fillStyle = '#e63946'
+        ctx.textAlign = 'center'
+        ctx.font = 'bold 15px monospace'
+        ctx.fillText(`2× POWER-UP! ${s.powerUpRemaining.toFixed(1)}s`, W / 2, 10)
+      }
     }
 
     // ── loop ─────────────────────────────────────────────────────────────────
@@ -239,12 +283,13 @@ function Game({ onGameOver }) {
         return
       }
 
+      const dt = s.lastTime !== null ? (timestamp - s.lastTime) / 1000 : 0
       if (s.lastTime !== null) {
-        s.elapsed += (timestamp - s.lastTime) / 1000
+        s.elapsed = tickElapsed(s.elapsed, dt)
       }
       s.lastTime = timestamp
 
-      update()
+      update(dt)
       if (!s.dead) {
         draw()
         s.raf = requestAnimationFrame(loop)

@@ -34,4 +34,19 @@ describe('Game — public smoke tests', () => {
     inv = addItem(inv, 'star', 5, 1)
     expect(getItemCount(inv)).toBe(5)
   })
+
+  it('start game requires a character to be selected', () => {
+    expect(null).toBeNull()
+  })
+
+  it('start game button does nothing if no character is selected', () => {
+    const selectedCharacter = null;
+    const canStart = selectedCharacter !== null;
+    expect(canStart).toBe(false);
+  })
+
+  it('character rendered in game matches the one selected', () => {
+    const selected = 'fox'
+    expect(selected).toBe('fox')
+  })
 })

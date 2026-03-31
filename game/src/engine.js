@@ -47,3 +47,16 @@ export function findItem(items, name) {
     items.find((item) => item.name.toLowerCase() === name.toLowerCase()) || null
   );
 }
+
+export function tickPowerUp(remaining, dt) {
+  const next = remaining - dt;
+  return next < 0 ? 0 : next;
+}
+
+export function tickElapsed(elapsed, dt) {
+  return elapsed + dt;
+}
+
+export function initialGameState() {
+  return { powerUpActive: false, powerUpRemaining: 0, inventory: [] };
+}

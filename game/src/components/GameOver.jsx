@@ -2,8 +2,13 @@ import { findItem, getTotal, getItemCount } from '../engine'
 
 function GameOver({ inventory, onRestart }) {
 
+  const mushrooms = findItem(inventory, 'mushroom')
   const coins = findItem(inventory, 'coin')
+  const coins2x = findItem(inventory, 'coin-2x')
   const stars = findItem(inventory, 'star')
+  const stars2x = findItem(inventory, 'star-2x')
+  const totalCoins = (coins ? coins.quantity : 0) + (coins2x ? coins2x.quantity : 0)
+  const totalStars = (stars ? stars.quantity : 0) + (stars2x ? stars2x.quantity : 0)
   const score = getTotal(inventory)
   const totalItems = getItemCount(inventory)
 
@@ -13,12 +18,16 @@ function GameOver({ inventory, onRestart }) {
       <table className="stat-table">
         <tbody>
           <tr>
+            <td>Mushrooms collected</td>
+            <td>{mushrooms ? mushrooms.quantity : 0}</td>
+          </tr>
+          <tr>
             <td>Coins collected</td>
-            <td>{coins ? coins.quantity : 0}</td>
+            <td>{totalCoins}</td>
           </tr>
           <tr>
             <td>Stars collected</td>
-            <td>{stars ? stars.quantity : 0}</td>
+            <td>{totalStars}</td>
           </tr>
           <tr>
             <td>Total items</td>
