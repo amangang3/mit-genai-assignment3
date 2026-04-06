@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addItem, removeItem, updateQuantity, getTotal, getItemCount } from './engine'
+import { addItem, removeItem, updateQuantity, getTotal, getItemCount, applyPromotions } from './engine'
 import { loadItems, saveItems } from './storage'
 import Navbar from './components/Navbar'
 import ImageCarousel from './components/ImageCarousel'
@@ -18,16 +18,16 @@ function App() {
   const [colorImageIdx, setColorImageIdx] = useState(0)
 
   const handleAddToCart = (name, price, qty, waist, length) => {
-    setCart((prev) => saveItems(addItem(prev, name, price, qty, waist, length)))
+    setCart((prev) => saveItems(applyPromotions(addItem(prev, name, price, qty, waist, length))))
     setCartOpen(true)
   }
 
   const handleRemove = (name) => {
-    setCart((prev) => saveItems(removeItem(prev, name)))
+    setCart((prev) => saveItems(applyPromotions(removeItem(prev, name))))
   }
 
   const handleUpdateQty = (name, qty) => {
-    setCart((prev) => saveItems(updateQuantity(prev, name, qty)))
+    setCart((prev) => saveItems(applyPromotions(updateQuantity(prev, name, qty))))
   }
 
   const handleCheckout = () => {
