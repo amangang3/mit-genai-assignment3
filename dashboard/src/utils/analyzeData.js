@@ -1,9 +1,32 @@
 
 
 const MAX_ROWS = 500
-const CHART_POINTS = 80   
+const CHART_POINTS = 80
 const SCATTER_POINTS = 150
 
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T.*)?$|^\d{1,2}\/\d{1,2}\/\d{4}$|^\d{1,2}-\d{1,2}-\d{4}$/
+
+function looksLikeDateCol(values) {
+  const sample = values.filter(v => v !== '' && v != null).slice(0, 30)
+  if (sample.length === 0) return false
+  const matches = sample.filter(v => DATE_REGEX.test(String(v).trim())).length
+  return matches / sample.length > 0.7
+}
+
+export function filterRowsByDateRange(rows, dateColName, startDate, endDate) {
+  if (!dateColName || (!startDate && !endDate)) return rows
+  const start = startDate ? new Date(startDate) : null
+  const end   = endDate   ? new Date(endDate)   : null
+  return rows.filter(row => {
+    const val = row[dateColName]
+    if (val == null || val === '') return true
+    const d = new Date(String(val).trim())
+    if (isNaN(d)) return true
+    if (start && d < start) return false
+    if (end   && d > end)   return false
+    return true
+  })
+}
 
 export function analyzeColumns(headers, rows) {
   const limited = rows.slice(0, MAX_ROWS)
@@ -13,15 +36,17 @@ export function analyzeColumns(headers, rows) {
     const values = rawValues.filter((v) => v !== '' && v != null)
     const nums = values
       .map((v) => parseFloat(String(v).replace(/[$,%]/g, '').replace(/,/g, '')))
-      .filter((v) => !isNaN(v))
+      .filter((v) => !isNaN(v) && isFinite(v))
 
-    const isNumeric = nums.length > 0 && nums.length / values.length > 0.7
+    const isDate = looksLikeDateCol(values)
+    const isNumeric = !isDate && nums.length > 0 && nums.length / values.length > 0.7
     const unique = [...new Set(values)]
     const mean = nums.length > 0 ? nums.reduce((a, b) => a + b, 0) / nums.length : 0
 
     return {
       name: header,
       isNumeric,
+      isDate,
       values,
       nums,
       unique,
@@ -35,10 +60,11 @@ export function analyzeColumns(headers, rows) {
 
   const numericCols = cols.filter((c) => c.isNumeric)
   const catCols = cols.filter(
-    (c) => !c.isNumeric && c.unique.length >= 2 && c.unique.length <= 20
+    (c) => !c.isNumeric && !c.isDate && c.unique.length >= 2 && c.unique.length <= 20
   )
+  const dateCols = cols.filter((c) => c.isDate)
 
-  return { cols, numericCols, catCols, rows: limited }
+  return { cols, numericCols, catCols, dateCols, rows: limited }
 }
 
 
@@ -200,5 +226,86 @@ export function prepareAreaData(analysis) {
     title: `${col.name} — Distribution`,
     yLabel: 'Count',
     xLabel: col.name,
+  }
+}
+
+export function prepareRadarData(analysis) {
+  const { numericCols } = analysis
+  if (numericCols.length < 3) return null
+  const cols = numericCols.slice(0, 6)
+  return {
+    data: cols.map(c => ({
+      subject: c.name,
+      value: c.max > 0 ? parseFloat(((c.mean / c.max) * 100).toFixed(1)) : 0,
+      fullMark: 100,
+    })),
+    title: 'Column Profiles (mean as % of max)',
+  }
+}
+
+export function prepareStackedBarData(analysis) {
+  const { catCols, numericCols, rows } = analysis
+  if (catCols.length === 0 || numericCols.length < 2) return null
+  const catCol = catCols[0]
+  const numCols = numericCols.slice(0, 3)
+  const groups = {}
+  rows.forEach(row => {
+    const cat = row[catCol.name]
+    if (!cat) return
+    if (!groups[cat]) groups[cat] = { name: cat }
+    numCols.forEach(nc => {
+      const v = parseFloat(String(row[nc.name]).replace(/[$,%]/g, '').replace(/,/g, ''))
+      if (!isNaN(v)) groups[cat][nc.name] = (groups[cat][nc.name] || 0) + v
+    })
+  })
+  return {
+    data: Object.values(groups).slice(0, 12),
+    keys: numCols.map(c => c.name),
+    xKey: 'name',
+    title: `${catCol.name} — Stacked Comparison`,
+  }
+}
+
+export function prepareComposedData(analysis) {
+  const { catCols, numericCols, rows } = analysis
+  if (numericCols.length < 2) return null
+  const barCol = numericCols[0]
+  const lineCol = numericCols[1]
+  const catCol = catCols[0]
+  if (catCol) {
+    const groups = {}
+    rows.forEach(row => {
+      const cat = row[catCol.name]
+      const bv = parseFloat(String(row[barCol.name]).replace(/[$,%]/g, '').replace(/,/g, ''))
+      const lv = parseFloat(String(row[lineCol.name]).replace(/[$,%]/g, '').replace(/,/g, ''))
+      if (cat && !isNaN(bv) && !isNaN(lv)) {
+        if (!groups[cat]) groups[cat] = { bar: 0, line: 0, count: 0 }
+        groups[cat].bar += bv
+        groups[cat].line += lv
+        groups[cat].count++
+      }
+    })
+    return {
+      data: Object.entries(groups).map(([name, { bar, line, count }]) => ({
+        name,
+        [barCol.name]: parseFloat((bar / count).toFixed(2)),
+        [lineCol.name]: parseFloat((line / count).toFixed(2)),
+      })).slice(0, 12),
+      barKey: barCol.name,
+      lineKey: lineCol.name,
+      xKey: 'name',
+      title: `${barCol.name} & ${lineCol.name} by ${catCol.name}`,
+    }
+  }
+  return {
+    data: rows.slice(0, 20).map((row, i) => ({
+      name: `#${i + 1}`,
+      [barCol.name]: parseFloat(String(row[barCol.name]).replace(/[$,%]/g, '').replace(/,/g, '')) || 0,
+      [lineCol.name]: parseFloat(String(row[lineCol.name]).replace(/[$,%]/g, '').replace(/,/g, '')) || 0,
+    })),
+    barKey: barCol.name,
+    lineKey: lineCol.name,
+    xKey: 'name',
+    title: `${barCol.name} & ${lineCol.name}`,
   }
 }

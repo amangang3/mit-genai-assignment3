@@ -1,0 +1,21 @@
+date,category,amount,count,score,notes
+2024-01-01,A,100.00,5,4.5,normal row
+2024-01-02,B,0,0,0,zero values
+2024-01-03,A,-50.00,-3,-1.5,negative numbers
+2024-01-04,C,999999.99,10000,5.0,very large number
+2024-01-05,B,0.001,1,0.1,very small decimal
+2024-01-06,A,,2,3.0,missing amount
+2024-01-07,C,200.00,,4.2,missing count
+2024-01-08,B,150.00,7,,missing score
+2024-01-09,A,$1,234.56,15,4.8,dollar sign and comma in number
+2024-01-10,C,75%,3,3.9,percentage sign in number
+2024-01-11,B,300.00,8,4.1,<script>alert('xss')</script>
+2024-01-12,A,not_a_number,5,3.5,text in numeric column
+2024-01-13,C,450.00,12,4.6,normal row
+2024-01-14,B,175.00,6,3.8,normal row
+2024-01-15,A,525.00,14,4.9,normal row
+2024-01-16,C,90.00,3,3.2,normal row
+2024-01-17,B,610.00,18,4.7,normal row
+2024-01-18,A,280.00,9,4.0,normal row
+2024-01-19,C,195.00,7,3.6,normal row
+2024-01-20,B,840.00,22,4.8,normal row

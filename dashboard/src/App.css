@@ -230,7 +230,55 @@
 
 /* ── Column filter ───────────────────────────────────────── */
 
-.filter-bar { margin-bottom: 1rem; }
+.filter-bar {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: #4a5568;
+}
+
+.date-range-filter label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.date-range-filter input[type="date"] {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #c4cce0;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.date-range-filter input[type="date"]:focus { border-color: #4361ee; }
+
+.btn-clear-dates {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #c4cce0;
+  border-radius: 6px;
+  background: white;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-family: inherit;
+  color: #6b7a99;
+  transition: background 0.15s;
+}
+
+.btn-clear-dates:hover { background: #f0f2f7; }
+
+.app.dark .date-range-filter { color: #b0bac8; }
+.app.dark .date-range-filter input[type="date"] { background: #1e2a4a; color: #e0e0e0; border-color: #3a4a6a; }
+.app.dark .btn-clear-dates { background: #1e2a4a; color: #b0bac8; border-color: #3a4a6a; }
 
 .column-filter {
   padding: 0.4rem 0.75rem;
@@ -264,3 +312,95 @@
 }
 
 .stat-card:hover .stat-tooltip { display: block; }
+
+/* ── Chart picker ────────────────────────────────────────── */
+
+.chart-picker-page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.chart-picker-card {
+  background: white;
+  border-radius: 16px;
+  padding: 2rem 2.5rem;
+  max-width: 680px;
+  width: 100%;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+}
+
+.chart-picker-header { margin-bottom: 1.5rem; }
+.chart-picker-header h2 { font-size: 1.3rem; font-weight: 800; color: #1e2a4a; margin: 0 0 0.4rem; }
+.chart-picker-header p  { color: #6b7a99; font-size: 0.9rem; margin: 0; }
+
+.chart-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.chart-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+  position: relative;
+}
+
+.chart-option:hover:not(.disabled) { border-color: #4361ee; background: #f5f7ff; }
+.chart-option.selected { border-color: #4361ee; background: #eef1fd; }
+.chart-option.disabled { opacity: 0.4; cursor: not-allowed; }
+
+.chart-option-check {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  font-size: 0.85rem;
+  color: #4361ee;
+  font-weight: 700;
+}
+
+.chart-option-label { font-size: 0.9rem; font-weight: 700; color: #1e2a4a; }
+.chart-option-desc  { font-size: 0.78rem; color: #8892a8; }
+
+.chart-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chart-picker-count { font-size: 0.85rem; color: #6b7a99; font-weight: 600; }
+
+.btn-view-dashboard {
+  background: #4361ee;
+  color: white;
+  border: none;
+  padding: 0.65rem 1.75rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.btn-view-dashboard:hover:not(:disabled) { background: #2f4dd4; }
+.btn-view-dashboard:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.app.dark .chart-picker-card { background: #1e2a4a; }
+.app.dark .chart-picker-header h2 { color: #e0e0e0; }
+.app.dark .chart-option { background: #162035; border-color: #2a3a5a; }
+.app.dark .chart-option.selected { background: #1a2d5a; border-color: #4361ee; }
+.app.dark .chart-option-label { color: #e0e0e0; }
